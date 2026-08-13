@@ -38,10 +38,13 @@ interface DriverStats {
 }
 
 import GPSLocationBroadcaster from '@/components/driver/GPSLocationBroadcaster';
+import DeliveryProofModal from '@/components/delivery/DeliveryProofModal';
+import { CheckCircle2 } from 'lucide-react';
 
 export default function DriverDashboardPage() {
   const [data, setData] = useState<DriverStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [showProofModal, setShowProofModal] = useState<boolean>(false);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -165,14 +168,32 @@ export default function DriverDashboardPage() {
               <span>Assigned vehicle: {data?.profile.vehicleType}</span>
             </div>
 
-            <Link
-              href={`/driver/shipments`}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl glow-btn text-white font-semibold text-xs flex items-center justify-center gap-2"
-            >
-              <Navigation className="w-4 h-4" />
-              <span>Open Navigation Controls</span>
-            </Link>
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setShowProofModal(true)}
+                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-lg shadow-emerald-500/20"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Complete Delivery</span>
+              </button>
+
+              <Link
+                href={`/driver/shipments`}
+                className="w-full sm:w-auto px-5 py-3 rounded-xl glow-btn text-white font-semibold text-xs flex items-center justify-center gap-2"
+              >
+                <Navigation className="w-4 h-4" />
+                <span>Navigation Controls</span>
+              </Link>
+            </div>
           </div>
+
+          <DeliveryProofModal
+            shipmentId={active._id}
+            isOpen={showProofModal}
+            onClose={() => setShowProofModal(false)}
+            onDelivered={() => fetchDashboardData()}
+          />
         </div>
       ) : (
         <div className="glass-card p-8 rounded-3xl border border-gray-800 text-center space-y-4">

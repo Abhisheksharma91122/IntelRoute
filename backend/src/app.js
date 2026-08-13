@@ -10,6 +10,9 @@ import locationRoutes from './routes/locationRoutes.js';
 import checkpointRoutes from './routes/checkpointRoutes.js';
 import consumerRoutes from './routes/consumerRoutes.js';
 
+import notificationRoutes from './routes/notificationRoutes.js';
+import deliveryRoutes from './routes/deliveryRoutes.js';
+
 const app = express();
 
 // CORS configuration
@@ -37,6 +40,8 @@ app.use('/api', driverRoutes);
 app.use('/api', locationRoutes);
 app.use('/api', checkpointRoutes);
 app.use('/api', consumerRoutes);
+app.use('/api', notificationRoutes);
+app.use('/api', deliveryRoutes);
 
 // Error Handling Middleware
 app.use(notFound);

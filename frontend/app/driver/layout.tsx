@@ -15,6 +15,8 @@ import {
   Circle,
 } from 'lucide-react';
 
+import NotificationBell from '@/components/notifications/NotificationBell';
+
 export default function DriverLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
@@ -165,6 +167,8 @@ export default function DriverLayout({ children }: { children: React.ReactNode }
                 <span>Offline</span>
               </button>
             </div>
+
+            <NotificationBell />
 
             <div className="hidden sm:flex items-center gap-2 text-sm">
               <div className="w-8 h-8 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-xs uppercase">

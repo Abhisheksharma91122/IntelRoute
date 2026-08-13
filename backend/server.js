@@ -1,13 +1,19 @@
+import http from 'http';
 import app from './src/app.js';
 import { connectDB } from './src/config/db.js';
 import { config } from './src/config/env.js';
+import { initSocket } from './src/config/socket.js';
 
 // Connect to MongoDB
 connectDB();
 
 const PORT = config.port;
+const server = http.createServer(app);
 
-const server = app.listen(PORT, () => {
+// Initialize Socket.IO WebSocket server
+initSocket(server);
+
+server.listen(PORT, () => {
   console.log(`Server running in ${config.nodeEnv} mode on port ${PORT}`);
 });
 

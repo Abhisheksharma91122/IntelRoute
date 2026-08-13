@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Truck, LayoutDashboard, Package, LogOut, Loader2 } from 'lucide-react';
+import NotificationBell from '@/components/notifications/NotificationBell';
 
 export default function ConsumerLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
@@ -78,6 +79,7 @@ export default function ConsumerLayout({ children }: { children: React.ReactNode
           </div>
 
           <div className="flex items-center gap-4">
+            <NotificationBell />
             <div className="hidden sm:flex items-center gap-2 text-sm">
               <div className="w-8 h-8 rounded-full bg-cyan-600/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-xs uppercase">
                 {user.name.charAt(0)}

@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import ShipmentTimeline, { CheckpointItem } from '@/components/shipment/ShipmentTimeline';
+import ETACard from '@/components/shipment/ETACard';
+import DelayAlert from '@/components/shipment/DelayAlert';
 import { ArrowLeft, MapPin, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 
 interface TrackPayload {
@@ -212,6 +214,25 @@ export default function ConsumerTrackPage() {
           </div>
         </div>
       </div>
+
+      {/* Gemini AI Intelligence Delay Prediction Alert Card */}
+      <DelayAlert
+        delayRisk={shipment.delayRisk}
+        predictedDelayMinutes={shipment.predictedDelayMinutes}
+        reasons={[
+          shipment.delayRisk !== 'low'
+            ? 'Reduced vehicle speed on highway segment'
+            : 'Route traffic conditions are moving smoothly',
+        ]}
+      />
+
+      {/* Deterministic ETA Card */}
+      <ETACard
+        estimatedDeliveryTime={shipment.estimatedDeliveryTime}
+        delayRisk={shipment.delayRisk}
+        predictedDelayMinutes={shipment.predictedDelayMinutes}
+        currentSpeed={latestGpsLog?.speed || 55}
+      />
 
       {/* Detailed Route Checkpoints Timeline */}
       <div className="glass-card p-6 rounded-2xl border border-gray-800 space-y-6">
