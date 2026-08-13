@@ -27,7 +27,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['supplier', 'driver', 'consumer'],
+      enum: ['supplier', 'driver', 'consumer', 'admin'],
       required: [true, 'Role is required'],
     },
     avatar: {

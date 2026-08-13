@@ -16,6 +16,7 @@ import {
   Building2,
   Navigation,
   UserCheck,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function RegisterPage() {
@@ -37,6 +38,8 @@ export default function RegisterPage() {
         router.push('/driver/dashboard');
       } else if (user.role === 'consumer') {
         router.push('/consumer/dashboard');
+      } else if (user.role === 'admin') {
+        router.push('/admin/dashboard');
       }
     }
   }, [user, router]);
@@ -59,7 +62,7 @@ export default function RegisterPage() {
     try {
       await register({ name, email, phone, password, role });
     } catch (_err) {
-      // Error handled in AuthContext
+      // Error handled by AuthContext
     }
   };
 
@@ -67,20 +70,26 @@ export default function RegisterPage() {
     {
       id: 'supplier',
       title: 'Supplier',
-      desc: 'Create and manage shipments',
+      desc: 'Create & manage shipments',
       icon: <Building2 className="w-5 h-5 text-blue-400" />,
     },
     {
       id: 'driver',
       title: 'Driver',
-      desc: 'Accept deliveries & share GPS',
+      desc: 'Accept trips & share GPS',
       icon: <Navigation className="w-5 h-5 text-indigo-400" />,
     },
     {
       id: 'consumer',
       title: 'Consumer',
-      desc: 'Track orders in real time',
+      desc: 'Track live orders',
       icon: <UserCheck className="w-5 h-5 text-cyan-400" />,
+    },
+    {
+      id: 'admin',
+      title: 'Admin',
+      desc: 'System analytics',
+      icon: <ShieldCheck className="w-5 h-5 text-purple-400" />,
     },
   ];
 
@@ -111,7 +120,7 @@ export default function RegisterPage() {
               <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
                 Select Account Role
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {roleOptions.map((opt) => (
                   <button
                     key={opt.id}

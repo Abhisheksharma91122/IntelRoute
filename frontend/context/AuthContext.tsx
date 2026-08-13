@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 
-export type UserRole = 'supplier' | 'driver' | 'consumer';
+export type UserRole = 'supplier' | 'driver' | 'consumer' | 'admin';
 
 export interface User {
   id: string;

@@ -22,6 +22,8 @@ export default function LoginPage() {
         router.push('/driver/dashboard');
       } else if (user.role === 'consumer') {
         router.push('/consumer/dashboard');
+      } else if (user.role === 'admin') {
+        router.push('/admin/dashboard');
       }
     }
   }, [user, router]);

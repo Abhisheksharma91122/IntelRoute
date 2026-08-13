@@ -12,6 +12,7 @@ import consumerRoutes from './routes/consumerRoutes.js';
 
 import notificationRoutes from './routes/notificationRoutes.js';
 import deliveryRoutes from './routes/deliveryRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 
@@ -42,6 +43,7 @@ app.use('/api', checkpointRoutes);
 app.use('/api', consumerRoutes);
 app.use('/api', notificationRoutes);
 app.use('/api', deliveryRoutes);
+app.use('/api', adminRoutes);
 
 // Error Handling Middleware
 app.use(notFound);
