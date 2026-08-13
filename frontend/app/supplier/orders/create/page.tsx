@@ -3,80 +3,131 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
-import { Package, MapPin, Loader2, AlertCircle, CheckCircle2, UserCheck } from 'lucide-react';
+import {
+  Package,
+  MapPin,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  UserCheck,
+  Sparkles,
+} from 'lucide-react';
 
 export default function CreateOrderPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
-  // Form State
-  const [parcelType, setParcelType] = useState<string>('Electronics');
-  const [weight, setWeight] = useState<number>(50);
-  const [quantity, setQuantity] = useState<number>(1);
+  // Form State (No hardcoded values)
+  const [parcelType, setParcelType] = useState<string>('');
+  const [weight, setWeight] = useState<string>('');
+  const [quantity, setQuantity] = useState<string>('1');
   const [description, setDescription] = useState<string>('');
 
-  const [originName, setOriginName] = useState<string>('Nashik Central Hub');
-  const [originAddress, setOriginAddress] = useState<string>('Plot 12, MIDC Ambad');
-  const [originCity, setOriginCity] = useState<string>('Nashik');
-  const [originLng, setOriginLng] = useState<number>(73.789);
-  const [originLat, setOriginLat] = useState<number>(20.005);
+  const [originName, setOriginName] = useState<string>('');
+  const [originAddress, setOriginAddress] = useState<string>('');
+  const [originCity, setOriginCity] = useState<string>('');
+  const [originLng, setOriginLng] = useState<string>('');
+  const [originLat, setOriginLat] = useState<string>('');
 
-  const [destName, setDestName] = useState<string>('Pune Logistics Depot');
-  const [destAddress, setDestAddress] = useState<string>('Sector 5, Chakan Industrial Area');
-  const [destCity, setDestCity] = useState<string>('Pune');
-  const [destLng, setDestLng] = useState<number>(73.856);
-  const [destLat, setDestLat] = useState<number>(18.52);
+  const [destName, setDestName] = useState<string>('');
+  const [destAddress, setDestAddress] = useState<string>('');
+  const [destCity, setDestCity] = useState<string>('');
+  const [destLng, setDestLng] = useState<string>('');
+  const [destLat, setDestLat] = useState<string>('');
 
   const [consumerEmail, setConsumerEmail] = useState<string>('');
+
+  // Helper function to auto-fill sample Nashik -> Pune demo route data for quick testing
+  const handleFillDemoRoute = () => {
+    setParcelType('Electronics');
+    setWeight('50');
+    setQuantity('1');
+    setDescription('Fragile cargo handling instructions');
+
+    setOriginName('Nashik Central Hub');
+    setOriginAddress('Plot 12, MIDC Ambad');
+    setOriginCity('Nashik');
+    setOriginLng('73.789');
+    setOriginLat('20.005');
+
+    setDestName('Pune Logistics Depot');
+    setDestAddress('Sector 5, Chakan Industrial Area');
+    setDestCity('Pune');
+    setDestLng('73.856');
+    setDestLat('18.52');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError('');
 
+    if (
+      !parcelType ||
+      !weight ||
+      !originName ||
+      !originCity ||
+      !originLng ||
+      !originLat ||
+      !destName ||
+      !destCity ||
+      !destLng ||
+      !destLat
+    ) {
+      setError('Please fill in all required origin, destination, and parcel specification fields.');
+      setSubmitting(false);
+      return;
+    }
+
     try {
+      // Calculate dynamic intermediate waypoints if custom coordinates provided
+      const oLng = Number(originLng);
+      const oLat = Number(originLat);
+      const dLng = Number(destLng);
+      const dLat = Number(destLat);
+
+      const midLng1 = oLng + (dLng - oLng) * 0.33;
+      const midLat1 = oLat + (dLat - oLat) * 0.33;
+      const midLng2 = oLng + (dLng - oLng) * 0.66;
+      const midLat2 = oLat + (dLat - oLat) * 0.66;
+
       const payload = {
         parcel: {
           type: parcelType,
           weight: Number(weight),
-          quantity: Number(quantity),
+          quantity: Number(quantity) || 1,
           description,
         },
         origin: {
           name: originName,
-          address: originAddress,
+          address: originAddress || originCity,
           city: originCity,
           location: {
             type: 'Point',
-            coordinates: [Number(originLng), Number(originLat)],
+            coordinates: [oLng, oLat],
           },
         },
         destination: {
           name: destName,
-          address: destAddress,
+          address: destAddress || destCity,
           city: destCity,
           location: {
             type: 'Point',
-            coordinates: [Number(destLng), Number(destLat)],
+            coordinates: [dLng, dLat],
           },
         },
-        consumerEmail: consumerEmail || undefined,
+        consumerEmail: consumerEmail.trim() || undefined,
         waypoints: [
           {
-            name: 'Sinnar Hub',
-            city: 'Sinnar',
-            location: { type: 'Point', coordinates: [73.99, 19.84] },
+            name: `${originCity} Waypoint`,
+            city: originCity,
+            location: { type: 'Point', coordinates: [midLng1, midLat1] },
           },
           {
-            name: 'Sangamner Checkpoint',
-            city: 'Sangamner',
-            location: { type: 'Point', coordinates: [74.2, 19.57] },
-          },
-          {
-            name: 'Chakan Bypass',
-            city: 'Chakan',
-            location: { type: 'Point', coordinates: [73.85, 18.75] },
+            name: `${destCity} Waypoint`,
+            city: destCity,
+            location: { type: 'Point', coordinates: [midLng2, midLat2] },
           },
         ],
       };
@@ -95,11 +146,24 @@ export default function CreateOrderPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">Create New Shipment Order</h1>
-        <p className="text-sm text-gray-400 mt-1">
-          Enter parcel specs, pickup origin, destination, and route parameters
-        </p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white tracking-tight">
+            Create New Shipment Order
+          </h1>
+          <p className="text-sm text-gray-400 mt-1">
+            Enter parcel specs, pickup origin, destination, and route parameters
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleFillDemoRoute}
+          className="px-4 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-md"
+        >
+          <Sparkles className="w-4 h-4 text-indigo-400" />
+          <span>Quick Fill Demo Route (Nashik → Pune)</span>
+        </button>
       </div>
 
       {error && (
@@ -120,41 +184,43 @@ export default function CreateOrderPage() {
           <div className="grid md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                Parcel Type
+                Parcel Type *
               </label>
               <input
                 type="text"
                 required
                 value={parcelType}
                 onChange={(e) => setParcelType(e.target.value)}
-                placeholder="Electronics, Industrial Parts..."
+                placeholder="e.g. Electronics, Industrial Parts"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                Weight (kg)
+                Weight (kg) *
               </label>
               <input
                 type="number"
                 required
                 min="0.1"
-                step="0.1"
+                step="any"
                 value={weight}
-                onChange={(e) => setWeight(Number(e.target.value))}
+                onChange={(e) => setWeight(e.target.value)}
+                placeholder="e.g. 50"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                Quantity
+                Quantity *
               </label>
               <input
                 type="number"
                 required
                 min="1"
                 value={quantity}
-                onChange={(e) => setQuantity(Number(e.target.value))}
+                onChange={(e) => setQuantity(e.target.value)}
+                placeholder="e.g. 1"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
@@ -168,7 +234,7 @@ export default function CreateOrderPage() {
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Fragile cargo, fragile handling instructions..."
+              placeholder="e.g. Fragile cargo, specialized temperature handling instructions..."
               className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white resize-none"
             />
           </div>
@@ -185,13 +251,14 @@ export default function CreateOrderPage() {
 
             <div>
               <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                Facility / Hub Name
+                Facility / Hub Name *
               </label>
               <input
                 type="text"
                 required
                 value={originName}
                 onChange={(e) => setOriginName(e.target.value)}
+                placeholder="e.g. Nashik Central Hub"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
@@ -202,9 +269,9 @@ export default function CreateOrderPage() {
               </label>
               <input
                 type="text"
-                required
                 value={originAddress}
                 onChange={(e) => setOriginAddress(e.target.value)}
+                placeholder="e.g. Plot 12, MIDC Ambad"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
@@ -212,39 +279,42 @@ export default function CreateOrderPage() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                  City
+                  City *
                 </label>
                 <input
                   type="text"
                   required
                   value={originCity}
                   onChange={(e) => setOriginCity(e.target.value)}
+                  placeholder="e.g. Nashik"
                   className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                  Longitude
+                  Longitude *
                 </label>
                 <input
                   type="number"
                   step="any"
                   required
                   value={originLng}
-                  onChange={(e) => setOriginLng(Number(e.target.value))}
+                  onChange={(e) => setOriginLng(e.target.value)}
+                  placeholder="e.g. 73.789"
                   className="w-full px-3 py-2.5 rounded-xl glass-input text-xs text-white"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                  Latitude
+                  Latitude *
                 </label>
                 <input
                   type="number"
                   step="any"
                   required
                   value={originLat}
-                  onChange={(e) => setOriginLat(Number(e.target.value))}
+                  onChange={(e) => setOriginLat(e.target.value)}
+                  placeholder="e.g. 20.005"
                   className="w-full px-3 py-2.5 rounded-xl glass-input text-xs text-white"
                 />
               </div>
@@ -260,13 +330,14 @@ export default function CreateOrderPage() {
 
             <div>
               <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                Facility / Depot Name
+                Facility / Depot Name *
               </label>
               <input
                 type="text"
                 required
                 value={destName}
                 onChange={(e) => setDestName(e.target.value)}
+                placeholder="e.g. Pune Logistics Depot"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
@@ -277,9 +348,9 @@ export default function CreateOrderPage() {
               </label>
               <input
                 type="text"
-                required
                 value={destAddress}
                 onChange={(e) => setDestAddress(e.target.value)}
+                placeholder="e.g. Sector 5, Chakan Industrial Area"
                 className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
               />
             </div>
@@ -287,39 +358,42 @@ export default function CreateOrderPage() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                  City
+                  City *
                 </label>
                 <input
                   type="text"
                   required
                   value={destCity}
                   onChange={(e) => setDestCity(e.target.value)}
+                  placeholder="e.g. Pune"
                   className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                  Longitude
+                  Longitude *
                 </label>
                 <input
                   type="number"
                   step="any"
                   required
                   value={destLng}
-                  onChange={(e) => setDestLng(Number(e.target.value))}
+                  onChange={(e) => setDestLng(e.target.value)}
+                  placeholder="e.g. 73.856"
                   className="w-full px-3 py-2.5 rounded-xl glass-input text-xs text-white"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-300 uppercase tracking-wider mb-2">
-                  Latitude
+                  Latitude *
                 </label>
                 <input
                   type="number"
                   step="any"
                   required
                   value={destLat}
-                  onChange={(e) => setDestLat(Number(e.target.value))}
+                  onChange={(e) => setDestLat(e.target.value)}
+                  placeholder="e.g. 18.52"
                   className="w-full px-3 py-2.5 rounded-xl glass-input text-xs text-white"
                 />
               </div>
@@ -342,7 +416,7 @@ export default function CreateOrderPage() {
               type="email"
               value={consumerEmail}
               onChange={(e) => setConsumerEmail(e.target.value)}
-              placeholder="consumer@example.com"
+              placeholder="e.g. consumer@example.com"
               className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-white"
             />
             <span className="text-xs text-gray-500 mt-1.5 block">

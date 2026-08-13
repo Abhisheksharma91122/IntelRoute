@@ -1,8 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { Navigation, Send, Loader2, Play, CheckCircle2 } from 'lucide-react';
+
+interface CheckpointData {
+  _id: string;
+  name: string;
+  sequence: number;
+  status: string;
+  location: {
+    coordinates: [number, number]; // [lng, lat]
+  };
+}
 
 interface GPSLocationBroadcasterProps {
   shipmentId?: string;
@@ -13,20 +23,51 @@ export default function GPSLocationBroadcaster({
   shipmentId,
   onLocationUpdated,
 }: GPSLocationBroadcasterProps) {
-  const [lat, setLat] = useState<number>(19.84); // Sinnar latitude default
-  const [lng, setLng] = useState<number>(73.99); // Sinnar longitude default
+  const [checkpoints, setCheckpoints] = useState<CheckpointData[]>([]);
+  const [lat, setLat] = useState<number>(19.84);
+  const [lng, setLng] = useState<number>(73.99);
   const [speed, setSpeed] = useState<number>(55);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
   const [lastStatus, setLastStatus] = useState<string | null>(null);
 
-  // Preset waypoint coordinates along Nashik → Pune route
-  const waypointsPreset = [
-    { name: '1. Nashik Hub', lat: 20.005, lng: 73.789 },
-    { name: '2. Sinnar Geofence', lat: 19.84, lng: 73.99 },
-    { name: '3. Sangamner Waypoint', lat: 19.57, lng: 74.2 },
-    { name: '4. Chakan Hub', lat: 18.75, lng: 73.85 },
-    { name: '5. Pune Destination', lat: 18.52, lng: 73.856 },
-  ];
+  // Fetch actual shipment checkpoints dynamically from DB
+  const fetchCheckpoints = useCallback(async () => {
+    if (!shipmentId) return;
+    try {
+      const res = await api.get(`/shipments/${shipmentId}/checkpoints`);
+      if (res.data.success && res.data.data.length > 0) {
+        setCheckpoints(res.data.data);
+        // Find current or first pending checkpoint to initialize default lat/lng
+        const currentCp =
+          res.data.data.find((c: CheckpointData) => c.status === 'current') || res.data.data[0];
+        if (currentCp) {
+          setLat(currentCp.location.coordinates[1]);
+          setLng(currentCp.location.coordinates[0]);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch shipment checkpoints for GPS broadcaster:', err);
+    }
+  }, [shipmentId]);
+
+  useEffect(() => {
+    fetchCheckpoints();
+  }, [fetchCheckpoints]);
+
+  // Default fallback waypoints if no active shipment ID
+  const waypointsPreset =
+    checkpoints.length > 0
+      ? checkpoints.map((cp, idx) => ({
+          name: `${idx + 1}. ${cp.name}`,
+          lat: cp.location.coordinates[1],
+          lng: cp.location.coordinates[0],
+          status: cp.status,
+        }))
+      : [
+          { name: '1. Origin Pickup', lat: 19.076, lng: 72.877, status: 'completed' },
+          { name: '2. En-Route Geofence', lat: 19.21, lng: 72.97, status: 'current' },
+          { name: '3. Destination Depot', lat: 18.52, lng: 73.856, status: 'pending' },
+        ];
 
   const handleBroadcastGPS = async (overrideLat?: number, overrideLng?: number) => {
     setBroadcasting(true);
@@ -46,6 +87,7 @@ export default function GPSLocationBroadcaster({
 
       if (res.data.success) {
         setLastStatus(`GPS updated: [${targetLng}, ${targetLat}] at ${speed} km/h`);
+        fetchCheckpoints(); // Refresh checkpoint status after GPS trigger
         if (onLocationUpdated) {
           onLocationUpdated();
         }
@@ -69,10 +111,10 @@ export default function GPSLocationBroadcaster({
         </span>
       </div>
 
-      {/* Preset Waypoint Simulation Buttons */}
+      {/* Dynamic Route Checkpoint Simulation Buttons */}
       <div className="space-y-1.5">
         <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">
-          Simulate Movement to Route Checkpoints
+          Simulate Movement to Active Route Checkpoints
         </span>
         <div className="flex flex-wrap gap-2">
           {waypointsPreset.map((wp, idx) => (
@@ -85,7 +127,13 @@ export default function GPSLocationBroadcaster({
                 setLng(wp.lng);
                 handleBroadcastGPS(wp.lat, wp.lng);
               }}
-              className="px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 hover:border-indigo-500/50 text-gray-300 hover:text-white text-xs font-medium flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
+                wp.status === 'current'
+                  ? 'bg-indigo-600/30 border-indigo-500 text-white font-bold shadow'
+                  : wp.status === 'completed'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    : 'bg-gray-900 border-gray-800 text-gray-300 hover:border-indigo-500/50 hover:text-white'
+              }`}
             >
               <Play className="w-3 h-3 text-indigo-400" />
               <span>{wp.name}</span>

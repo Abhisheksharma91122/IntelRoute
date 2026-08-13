@@ -3,6 +3,8 @@ import { DriverProfile } from '../models/DriverProfile.js';
 import { Shipment } from '../models/Shipment.js';
 import { Checkpoint } from '../models/Checkpoint.js';
 import { ErrorResponse } from '../middleware/errorMiddleware.js';
+import { predictShipmentDelay } from './geminiService.js';
+import { calculateDeterministicETA } from './etaService.js';
 
 // Haversine distance formula in kilometers
 export const calculateDistanceKm = (lat1, lon1, lat2, lon2) => {
@@ -92,6 +94,21 @@ export const processLocation = async (driverId, locationData) => {
         }
       }
     }
+
+    // Trigger Deterministic ETA Engine & Gemini AI Delay Prediction (Section 27)
+    const [destLng, destLat] = shipment.destination.location.coordinates;
+    const remainingDistanceKm = calculateDistanceKm(
+      Number(latitude),
+      Number(longitude),
+      destLat,
+      destLng
+    );
+    await calculateDeterministicETA(shipment._id, coords, Number(speed));
+    await predictShipmentDelay(shipment._id, {
+      remainingDistanceKm: Math.round(remainingDistanceKm),
+      currentSpeedKmph: Number(speed),
+      normalSpeedKmph: 55,
+    });
   }
 
   return {

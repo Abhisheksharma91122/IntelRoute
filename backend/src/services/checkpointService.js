@@ -1,6 +1,7 @@
 import { Checkpoint } from '../models/Checkpoint.js';
 import { Shipment } from '../models/Shipment.js';
 import { ErrorResponse } from '../middleware/errorMiddleware.js';
+import { predictShipmentDelay } from './geminiService.js';
 
 export const getShipmentCheckpoints = async (shipmentId) => {
   const checkpoints = await Checkpoint.find({ shipmentId }).sort({ sequence: 1 });
@@ -30,6 +31,9 @@ export const arriveCheckpoint = async (checkpointId, driverId) => {
 
   shipment.currentCheckpointId = checkpoint._id;
   await shipment.save();
+
+  // Trigger Gemini AI delay prediction on checkpoint arrival
+  await predictShipmentDelay(shipment._id, { checkpointDelayMinutes: 10 });
 
   return checkpoint;
 };
