@@ -1,0 +1,8 @@
+# ignore all node_modules
+node_modules/
+.env
+.next/
+dist/
+build/
+*.log
+/uploads
